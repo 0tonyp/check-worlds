@@ -1,0 +1,26 @@
+# O GitHub não aceita arquivo acima de 100 MB no repositório. O instalador vai em partes; aqui elas são juntadas, conferidas e publicadas em Releases.
+name: Publicar instalador
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ARQUIVO: CheckWorlds-Instalador-1.0.exe
+      VERSAO: v1.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Juntar as partes e conferir
+        run: |
+          cat .github/instalador/parte-* > "$ARQUIVO"
+          sha256sum -c .github/instalador/conferencia.txt
+      - name: Publicar a versão
+        run: |
+          if gh release view "$VERSAO" > /dev/null 2>&1; then echo "Já publicada."; exit 0; fi
+          gh release create "$VERSAO" "$ARQUIVO" --target "$GITHUB_SHA" --title "Check Worlds 1.0" --notes-file .github/instalador/versao-1.0.md
